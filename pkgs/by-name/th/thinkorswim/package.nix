@@ -6,7 +6,6 @@
   runCommand,
   stdenv,
   stdenvNoCC,
-  symlinkJoin,
   unzip,
   writeShellScript,
 
@@ -56,15 +55,15 @@ let
   java = zulu21;
   version = "1994.1.16";
 
-  thinkorswimZip = fetchurl {
-    # url = "https://tosmediaserver.schwab.com/installer/InstFiles/thinkorswim.zip";
-    url = "https://firmware-backups.proteus-desktop.s3-pub.proteus.eu.org/thinkorswim.zip";
-    hash = "sha256-UdBS9FKIb+N6u3ZBHfzYcw9Fi4PxJYR3smmp9YOfPhU=";
-  };
-
   seed = runCommand "thinkorswim-seed-${version}" { nativeBuildInputs = [ unzip ]; } ''
     mkdir -p "$out/share/thinkorswim"
-    unzip -q ${thinkorswimZip} -d "$out/share/thinkorswim"
+    unzip -q ${
+      fetchurl {
+        # url = "https://tosmediaserver.schwab.com/installer/InstFiles/thinkorswim.zip";
+        url = "https://firmware-backups.proteus-desktop.s3-pub.proteus.eu.org/thinkorswim.zip";
+        hash = "sha256-UdBS9FKIb+N6u3ZBHfzYcw9Fi4PxJYR3smmp9YOfPhU=";
+      }
+    } -d "$out/share/thinkorswim"
   '';
 
   launcher = writeShellScript "thinkorswim-launcher" ''
@@ -117,6 +116,96 @@ let
 
     exec java "@$vmoptions" -jar launcher.jar "$@"
   '';
+in
+stdenvNoCC.mkDerivation {
+  pname = "thinkorswim";
+  inherit version;
+
+  dontUnpack = true;
+  nativeBuildInputs = [
+    makeWrapper
+    unzip
+  ];
+
+  installPhase = ''
+    runHook preInstall
+
+    install -Dm755 ${launcher} $out/libexec/thinkorswim/thinkorswim
+    makeWrapper $out/libexec/thinkorswim/thinkorswim $out/bin/thinkorswim \
+      --prefix PATH : ${
+        lib.makeBinPath [
+          java
+          coreutils
+          p7zip
+        ]
+      } \
+      --prefix LD_LIBRARY_PATH : ${
+        lib.makeLibraryPath [
+          alsa-lib
+          at-spi2-core
+          atk
+          cairo
+          cups
+          dbus
+          expat
+          fontconfig
+          freetype
+          gdk-pixbuf
+          glib
+          gtk3
+          libdrm
+          libgbm
+          libGL
+          libx11
+          libxcb
+          libxcomposite
+          libxcursor
+          libxdamage
+          libxext
+          libxfixes
+          libxi
+          libxkbcommon
+          libxrandr
+          libxrender
+          libxshmfence
+          libxtst
+          nspr
+          nss
+          pango
+          stdenv.cc.cc.lib
+          systemd
+          zlib
+        ]
+      } \
+      --set JAVA_HOME ${java}
+
+    install -Dm644 ${
+      makeDesktopItem {
+        name = "thinkorswim";
+        desktopName = "thinkorswim";
+        genericName = "Trading Platform";
+        comment = "Schwab thinkorswim desktop trading platform";
+        exec = "thinkorswim %U";
+        icon = "thinkorswim";
+        terminal = false;
+        categories = [
+          "Office"
+          "Finance"
+        ];
+        startupNotify = true;
+      }
+    }/share/applications/thinkorswim.desktop \
+      $out/share/applications/thinkorswim.desktop
+
+    for size in 16 20 32 40 48 128 256 512; do
+      mkdir -p "$out/share/icons/hicolor/''${size}x''${size}/apps"
+      unzip -p ${seed}/share/thinkorswim/suit/${version}/tos-suit-${version}.jar \
+        "com/devexperts/tos/ui/user/icons/app/schwabBlue/''${size}.png" \
+        > "$out/share/icons/hicolor/''${size}x''${size}/apps/thinkorswim.png"
+    done
+
+    runHook postInstall
+  '';
 
   meta = {
     description = "Schwab thinkorswim desktop trading platform";
@@ -126,89 +215,4 @@ let
     platforms = [ "x86_64-linux" ];
     mainProgram = "thinkorswim";
   };
-
-  thinkorswim = stdenvNoCC.mkDerivation {
-    pname = "thinkorswim";
-    inherit version meta;
-
-    dontUnpack = true;
-    nativeBuildInputs = [ makeWrapper ];
-
-    installPhase = ''
-      runHook preInstall
-
-      install -Dm755 ${launcher} $out/libexec/thinkorswim/thinkorswim
-      makeWrapper $out/libexec/thinkorswim/thinkorswim $out/bin/thinkorswim \
-        --prefix PATH : ${
-          lib.makeBinPath [
-            java
-            coreutils
-            p7zip
-          ]
-        } \
-        --prefix LD_LIBRARY_PATH : ${
-          lib.makeLibraryPath [
-            alsa-lib
-            at-spi2-core
-            atk
-            cairo
-            cups
-            dbus
-            expat
-            fontconfig
-            freetype
-            gdk-pixbuf
-            glib
-            gtk3
-            libdrm
-            libgbm
-            libGL
-            libx11
-            libxcb
-            libxcomposite
-            libxcursor
-            libxdamage
-            libxext
-            libxfixes
-            libxi
-            libxkbcommon
-            libxrandr
-            libxrender
-            libxshmfence
-            libxtst
-            nspr
-            nss
-            pango
-            stdenv.cc.cc.lib
-            systemd
-            zlib
-          ]
-        } \
-        --set JAVA_HOME ${java}
-
-      runHook postInstall
-    '';
-  };
-
-  desktopItem = makeDesktopItem {
-    name = "thinkorswim";
-    desktopName = "thinkorswim";
-    genericName = "Trading Platform";
-    comment = "Schwab thinkorswim desktop trading platform";
-    exec = "thinkorswim %U";
-    terminal = false;
-    categories = [
-      "Office"
-      "Finance"
-    ];
-    startupNotify = true;
-  };
-in
-symlinkJoin {
-  name = "thinkorswim-${version}";
-  paths = [
-    thinkorswim
-    desktopItem
-  ];
-  inherit meta;
 }
