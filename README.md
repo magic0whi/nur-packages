@@ -11,10 +11,10 @@ Personal NUR (Nix User Repository) following the layout of
 }
 ```
 
-Or as an overlay:
+As an overlay:
 
 ```nix
-nixpkgs.overlays = [ (import ./pkgs/top-level/all-packages.nix) ];
+nixpkgs.overlays = [ inputs.nix-packages.overlays.default ];
 ```
 
 ## Packages
