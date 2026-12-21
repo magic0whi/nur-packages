@@ -57,7 +57,8 @@ let
   version = "1994.1.16";
 
   thinkorswimZip = fetchurl {
-    url = "https://tosmediaserver.schwab.com/installer/InstFiles/thinkorswim.zip";
+    # url = "https://tosmediaserver.schwab.com/installer/InstFiles/thinkorswim.zip";
+    url = "https://firmware-backups.proteus-desktop.s3-pub.proteus.eu.org/thinkorswim.zip";
     hash = "sha256-UdBS9FKIb+N6u3ZBHfzYcw9Fi4PxJYR3smmp9YOfPhU=";
   };
 
@@ -103,6 +104,16 @@ let
 
       printf '%s\n' "$line"
     done < "$tos_home/thinkorswim.vmoptions" > "$vmoptions"
+
+    if [ -f "$tos_home/usergui/index.xml" ]; then
+      usergui_index="$(<"$tos_home/usergui/index.xml")"
+      usergui_version="''${usergui_index#*default=\"}"
+      usergui_version="''${usergui_version%%\"*}"
+      if [ -f "$tos_home/usergui/$usergui_version/usergui.jnlp" ]; then
+        exec java "@$vmoptions" -cp "$tos_home/usergui/$usergui_version/*" \
+          com.devexperts.tos.ui.user.DesktopStarter "$@"
+      fi
+    fi
 
     exec java "@$vmoptions" -jar launcher.jar "$@"
   '';
