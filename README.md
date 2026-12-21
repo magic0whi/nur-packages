@@ -20,3 +20,4 @@ nixpkgs.overlays = [ inputs.nix-packages.overlays.default ];
 ## Packages
 
 - `kodama` — Typst-friendly static Zettelkästen site generator.
+- `thinkorswim` — Schwab thinkorswim desktop trading platform.
