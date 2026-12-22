@@ -15,11 +15,14 @@
   linuxKernel,
   ...
 }@args:
+let
+  suffix = "starfive-vf2";
+in
 buildLinux (
   args
-  // {
-    version = "6.12.122-starfive";
-    modDirVersion = "6.12.122";
+  // rec {
+    version = "6.12.122";
+    pname = "linux-${suffix}";
     src = fetchFromGitHub {
       owner = "starfive-tech";
       repo = "linux";
@@ -103,7 +106,7 @@ buildLinux (
       # Extra patches from `.override` (`boot.kernelPatches`).
       ++ args.kernelPatches or [ ];
     extraMeta = {
-      branch = "6.12";
+      branch = lib.versions.majorMinor version;
       platforms = [ "riscv64-linux" ];
     };
   }
