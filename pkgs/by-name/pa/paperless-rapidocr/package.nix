@@ -15,7 +15,10 @@
   ...
 }@args:
 let
-  # Not a formal: `callPackage` would fill it from `pkgs`
+  # If `pythonPackages` were declared in function args (called "formals"), `callPackage`
+  # would looks up each declared name in `pkgs` and passes it automatically, even
+  # with a default like `pythonPackages ? paperless-ngx.python.pkgs`, since a value
+  # found in pkgs takes precedence over the default. Leaving it out of the pattern
   pythonPackages = args.pythonPackages or paperless-ngx.python.pkgs;
 in
 pythonPackages.buildPythonPackage {
