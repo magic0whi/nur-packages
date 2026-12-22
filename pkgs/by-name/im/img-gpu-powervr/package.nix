@@ -62,7 +62,7 @@ stdenv.mkDerivation (finalAttrs: {
     done
 
     # The shipped ICD files name bare sonames; point them into the store instead
-    install -Dm644 <(<<< "$out/lib/libPVROCL.so.1") $out/etc/OpenCL/vendors/IMG.icd
+    install -Dm644 /dev/stdin $out/etc/OpenCL/vendors/IMG.icd <<< "$out/lib/libPVROCL.so.1"
     mkdir -p $out/share/vulkan/icd.d
     substitute etc/vulkan/icd.d/icdconf.json $out/share/vulkan/icd.d/powervr_icd.json \
       --replace-fail '"libVK_IMG.so"' "\"$out/lib/libVK_IMG.so.1\""
